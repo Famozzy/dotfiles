@@ -1,14 +1,18 @@
 #!/bin/bash
 
-jq_del='del(.[] | select(.["description"] == "Loopback Analog Stereo"))'
-jq_get_vol='.[].volume.["front-left"].["value_percent"]'
+sink="@DEFAULT_SINK@"
 
-volume=$(pactl -f json list sinks | jq "$jq_del" | jq "$jq_get_vol" | sed 's/["%]//g')
+volume=$(pactl get-sink-volume "$sink" | awk 'NR == 1 { print $5 }' | tr -d '%')
+[ -z "$volume" ] && exit 1
 
-if [ "$1" = "up" ] && [ "$volume" -lt 100 ]; then
-  pactl set-sink-volume @DEFAULT_SINK@ +2%
-elif [ "$1" = "down" ]; then
-  pactl set-sink-volume @DEFAULT_SINK@ -2%
-elif [ "$1" = "mute" ]; then
-  pactl set-sink-mute @DEFAULT_SINK@ toggle
-fi
+case "$1" in
+  up)
+    [ "$volume" -lt 100 ] && pactl set-sink-volume "$sink" +2%
+    ;;
+  down)
+    pactl set-sink-volume "$sink" -2%
+    ;;
+  mute)
+    pactl set-sink-mute "$sink" toggle
+    ;;
+esac
